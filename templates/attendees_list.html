@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}Attendees — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('') }}{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="section-header"><div><h2 style="font-size:26px;font-weight:800;color:#fff;">👥 Attendees</h2></div><a href="/dashboard" class="btn btn-secondary btn-sm">← Back</a></div>
+  <div class="modern-panel">
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Joined</th></tr></thead>
+      <tbody>
+        {% for a in attendees %}
+        <tr><td>{{ a.id }}</td><td><strong style="color:#fff;">{{ a.name }}</strong></td><td>{{ a.email }}</td><td>{{ a.created_at }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

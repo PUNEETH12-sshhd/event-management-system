@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}My Tickets — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('tickets') }}{% endblock %}
+{% block extra_css %}
+<style>
+.ticket-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-xl);overflow:hidden;margin-bottom:28px;display:flex;transition:var(--transition);position:relative;}
+.ticket-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--primary),var(--accent-teal));}
+.ticket-card:hover{border-color:var(--border-accent);box-shadow:var(--shadow-glow);transform:translateY(-2px);}
+.tc-left{flex:2.5;padding:28px;}
+.tc-right{flex:1;min-width:200px;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border-left:1px dashed rgba(255,255,255,.1);background:rgba(255,255,255,.02);}
+.ticket-title{font-size:20px;font-weight:800;color:#fff;margin-bottom:12px;}
+.ticket-meta{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+.ticket-meta span{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text-secondary);}
+.ticket-id-value{font-family:'Courier New',monospace;font-size:13px;color:var(--primary-light);background:rgba(110,95,255,.1);border:1px solid rgba(110,95,255,.2);padding:6px 12px;border-radius:var(--radius-sm);word-break:break-all;}
+.qr-container{background:#fff;padding:10px;border-radius:var(--radius-md);}
+.filter-bar{display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap;}
+.filter-btn{padding:8px 18px;border-radius:var(--radius-pill);font-size:13px;font-weight:600;border:1px solid var(--border);background:var(--bg-card);color:var(--text-secondary);cursor:pointer;transition:var(--transition);}
+.filter-btn.active,.filter-btn:hover{background:var(--primary);border-color:transparent;color:#fff;}
+@media(max-width:700px){.ticket-card{flex-direction:column;}.tc-right{border-left:none;border-top:1px dashed rgba(255,255,255,.1);min-width:unset;}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="scanner-container">
+  <div class="section-header">
+    <div>
+      <h2 style="font-size:26px;font-weight:800;color:#fff;">🎫 My Tickets</h2>
+      <p>Your registered events and QR tickets.</p>
+    </div>
+    <span style="background:rgba(110,95,255,.15);border:1px solid rgba(110,95,255,.3);color:var(--primary-light);padding:8px 18px;border-radius:var(--radius-pill);font-size:13px;font-weight:700;">
+      {{ tickets|length }} ticket{{ 's' if tickets|length != 1 else '' }}
+    </span>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterTickets('all',this)">All Tickets</button>
+    <button class="filter-btn" onclick="filterTickets('upcoming',this)">Upcoming</button>
+    <button class="filter-btn" onclick="filterTickets('used',this)">Used</button>
+  </div>
+
+  {% if not tickets %}
+  <div class="empty-state" style="padding:80px 20px;">
+    <span class="es-icon">🎫</span><p>You haven't registered for any events yet.</p>
+    <a href="/events" class="btn btn-primary" style="margin-top:16px;">Browse Events</a>
+  </div>
+  {% else %}
+  {% for t in tickets %}
+  {% set is_used = t.is_scanned > 0 %}
+  {% set is_past = t.event_date|string < today %}
+  {% set status_text = 'Used' if is_used else ('Expired' if is_past else 'Valid') %}
+  {% set status_cls = 'used' if is_used else ('invalid' if is_past else 'verified') %}
+  {% set data_cat = 'used' if is_used else 'upcoming' %}
+  <div class="ticket-card" data-cat="{{ data_cat }}">
+    <div class="tc-left">
+      {% if t.poster %}
+      <img src="/static/{{ t.poster }}" class="ticket-poster" style="width:100%;height:160px;object-fit:cover;border-radius:var(--radius-md);margin-bottom:16px;" alt="">
+      {% endif %}
+      <div class="ticket-title">{{ t.title }}</div>
+      <div class="ticket-meta">
+        <span>🗓️ {{ t.event_date }}</span>
+        <span>📍 {{ t.location }}</span>
+        <span>Status: <span class="status-badge {{ status_cls }}">{{ status_text }}</span></span>
+      </div>
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:6px;">Ticket ID</div>
+      <div class="ticket-id-value">{{ t.ticket_code }}</div>
+    </div>
+    <div class="tc-right">
+      <div class="qr-container">
+        <img src="data:image/png;base64,{{ t.qr_b64 }}" width="130" height="130" alt="QR Code">
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);text-align:center;">Show this QR at the event entrance</div>
+      <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+        <a href="data:image/png;base64,{{ t.qr_b64 }}" download="{{ t.ticket_code }}-QR.png" class="btn btn-secondary btn-sm" style="text-align:center;">⬇️ Download QR</a>
+        <button class="btn btn-primary btn-sm" onclick="generateCert('{{ t.title|replace("'","\\'") }}','{{ session.name|replace("'","\\'") }}','{{ t.event_date }}','{{ t.ticket_code }}')">🏆 Certificate</button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+function filterTickets(cat,btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.ticket-card').forEach(card=>{
+    card.style.display=(cat==='all'||card.dataset.cat===cat)?'flex':'none';
+  });
+}
+function generateCert(eventName,participantName,eventDate,ticketId){
+  if(!window.jspdf){alert('jsPDF not loaded.');return;}
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
+  const W=doc.internal.pageSize.width,H=doc.internal.pageSize.height;
+  doc.setFillColor(7,8,26);doc.rect(0,0,W,H,'F');
+  doc.setDrawColor(110,95,255);doc.setLineWidth(4);doc.rect(20,20,W-40,H-40,'D');
+  doc.setTextColor(255,255,255);doc.setFontSize(36);doc.setFont('helvetica','bold');
+  doc.text('CERTIFICATE OF PARTICIPATION',W/2,110,{align:'center'});
+  doc.setTextColor(155,143,255);doc.setFontSize(16);doc.setFont('helvetica','normal');
+  doc.text('This is to certify that',W/2,160,{align:'center'});
+  doc.setTextColor(255,255,255);doc.setFontSize(30);doc.setFont('helvetica','bold');
+  doc.text(participantName,W/2,210,{align:'center'});
+  doc.setFontSize(15);doc.setFont('helvetica','normal');doc.setTextColor(200,200,220);
+  doc.text('has successfully participated in',W/2,255,{align:'center'});
+  doc.setTextColor(20,217,197);doc.setFontSize(20);
+  doc.text('"'+eventName+'"',W/2,290,{align:'center'});
+  doc.setTextColor(200,200,220);doc.setFontSize(14);
+  doc.text('Date: '+eventDate,W/2,330,{align:'center'});
+  doc.text('Ticket ID: '+ticketId,W/2,355,{align:'center'});
+  doc.setTextColor(100,100,140);doc.setFontSize(11);
+  doc.text('CampusConnect — Event Management System',W/2,H-40,{align:'center'});
+  doc.save(eventName+'-'+participantName+'-Certificate.pdf');
+}
+</script>
+{% endblock %}

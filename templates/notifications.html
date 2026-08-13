@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}Notifications — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('') }}{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="section-header">
+    <div><h2 style="font-size:26px;font-weight:800;color:#fff;">🔔 Notifications</h2><p>All your event and system notifications.</p></div>
+  </div>
+  <div class="modern-panel">
+    {% if notifs %}
+      {% for n in notifs %}
+      <div class="feedback-box" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+        <div>
+          <div style="font-size:14px;color:#fff;margin-bottom:4px;">{{ n.message }}</div>
+          <div class="fb-user">{{ n.created_at }}</div>
+        </div>
+        {% if n.link %}
+        <a href="{{ n.link }}" class="btn btn-secondary btn-sm" style="white-space:nowrap;">View →</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="empty-state"><span class="es-icon">🔕</span><p>No notifications yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

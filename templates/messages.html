@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}Messages — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('messages') }}{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="panels-grid">
+    <div class="modern-panel">
+      <h3>✉️ Send Message</h3>
+      {% if success_msg %}<div class="scan-result-panel success" style="display:block;margin-bottom:16px;">✅ {{ success_msg }}</div>{% endif %}
+      {% if error_msg   %}<div class="scan-result-panel error"   style="display:block;margin-bottom:16px;">❌ {{ error_msg }}</div>{% endif %}
+      <form method="POST">
+        <div class="form-group"><label>To</label>
+          <select name="receiver_id" required>
+            <option value="">Select recipient…</option>
+            {% for u in users %}<option value="{{ u.id }}">{{ u.name }} ({{ u.role }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label>Subject</label><input type="text" name="subject" placeholder="Message subject…"></div>
+        <div class="form-group"><label>Message *</label><textarea name="message" rows="5" placeholder="Type your message…" required></textarea></div>
+        <button type="submit" class="btn btn-primary">📤 Send Message</button>
+      </form>
+    </div>
+    <div class="modern-panel">
+      <h3>📬 Inbox ({{ inbox|length }})</h3>
+      {% if inbox %}
+        {% for msg in inbox %}
+        <div class="feedback-box" style="margin-bottom:12px;">
+          <div class="fb-event">From: {{ msg.sender_name }}</div>
+          <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:4px;">{{ msg.subject or '(no subject)' }}</div>
+          <div class="fb-comment">{{ msg.message }}</div>
+          <div class="fb-user" style="margin-top:6px;">📅 {{ msg.sent_at }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div class="empty-state"><span class="es-icon">📭</span><p>No messages yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

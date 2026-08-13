@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}My Registered Events — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('my_events') }}{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="section-header">
+    <div><h2 style="font-size:26px;font-weight:800;color:#fff;">📋 My Registered Events</h2>
+    <p>Events you've signed up for.</p></div>
+    <span style="color:var(--text-muted);font-size:13px;">{{ regs|length }} registered</span>
+  </div>
+  {% if not regs %}
+  <div class="empty-state" style="padding:80px 20px;">
+    <span class="es-icon">📭</span><p>You haven't registered for any events yet.</p>
+    <a href="/events" class="btn btn-primary" style="margin-top:16px;">Browse Events</a>
+  </div>
+  {% else %}
+  <div class="events-grid">
+    {% for r in regs %}
+    {% set is_past = r.event_date|string < now_date %}
+    <div class="event-card animate-in">
+      {% if r.poster %}
+      <img src="/static/{{ r.poster }}" class="event-poster" alt="">
+      {% else %}
+      <div style="height:120px;background:linear-gradient(135deg,rgba(110,95,255,.2),rgba(20,217,197,.15));display:flex;align-items:center;justify-content:center;font-size:36px;">🎪</div>
+      {% endif %}
+      <div class="event-body">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px;">
+          <h3>{{ r.title }}</h3>
+          <span class="status-badge {{ 'used' if is_past else 'verified' }}">{{ 'Past' if is_past else 'Active' }}</span>
+        </div>
+        <div class="event-meta">
+          <span>🗓️ {{ r.event_date }}</span>
+          <span>📍 {{ r.location }}</span>
+          <span>📂 {{ r.category or '' }}</span>
+        </div>
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;line-height:1.5;">{{ (r.description or '')[:100] }}…</p>
+        <div style="display:flex;gap:8px;">
+          <a href="/tickets" class="btn btn-secondary btn-sm" style="flex:1;text-align:center;">🎫 View Ticket</a>
+          <a href="/give-feedback" class="btn btn-primary btn-sm" style="flex:1;text-align:center;">⭐ Feedback</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

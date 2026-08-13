@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}{{ event.title }} — Analytics{% endblock %}
+{% block topbar %}{{ topbar('analytics') }}{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="section-header">
+    <div>
+      <h2 style="font-size:26px;font-weight:800;color:#fff;">📊 {{ event.title }}</h2>
+      <p>🗓️ {{ event.event_date }} &nbsp;·&nbsp; 📍 {{ event.location }}</p>
+    </div>
+    <a href="/analytics" class="btn btn-secondary btn-sm">← Back</a>
+  </div>
+
+  <div class="modern-stats" style="margin-bottom:24px;">
+    <div class="modern-card gradient-blue"><span class="card-icon">✅</span><h2>{{ registrations|length }}</h2><p>Registrations</p></div>
+    <div class="modern-card gradient-orange"><span class="card-icon">⭐</span><h2>{{ avg_rating }}</h2><p>Avg Rating</p></div>
+    <div class="modern-card gradient-green"><span class="card-icon">💬</span><h2>{{ feedbacks|length }}</h2><p>Feedback</p></div>
+    <div class="modern-card gradient-purple"><span class="card-icon">👥</span><h2>{{ event.capacity }}</h2><p>Capacity</p></div>
+  </div>
+
+  <div class="panels-grid">
+    <div class="modern-panel">
+      <h2>👥 Registered Attendees</h2>
+      {% if registrations %}
+      <table class="data-table">
+        <thead><tr><th>Name</th><th>Email</th><th>Ticket ID</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for r in registrations %}
+          <tr>
+            <td>{{ r.name }}</td>
+            <td>{{ r.email }}</td>
+            <td style="font-family:monospace;font-size:12px;">{{ r.ticket_id }}</td>
+            <td><span class="status-badge verified">{{ r.status }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state"><span class="es-icon">👤</span><p>No registrations yet.</p></div>
+      {% endif %}
+    </div>
+
+    <div class="modern-panel">
+      <h2>⭐ Feedback</h2>
+      {% if feedbacks %}
+        {% for fb in feedbacks %}
+        {% set full = fb.rating|int %}
+        <div class="feedback-box">
+          <div class="fb-user">{{ fb.user_name }}</div>
+          <div class="star-display">{{ "★"*full }}{{ "☆"*(5-full) }} {{ "%.1f"|format(fb.rating|float) }}</div>
+          <div style="font-size:13.5px;font-weight:600;color:#fff;margin-bottom:4px;">{{ fb.subject }}</div>
+          <div class="fb-comment">{{ fb.comment }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div class="empty-state"><span class="es-icon">💬</span><p>No feedback yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

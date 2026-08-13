@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}All Events List — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('events') }}{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="section-header"><div><h2 style="font-size:26px;font-weight:800;color:#fff;">🗓️ Events List</h2></div><a href="/dashboard" class="btn btn-secondary btn-sm">← Back</a></div>
+  <div class="modern-panel">
+    <table class="data-table">
+      <thead><tr><th>Title</th><th>Date</th><th>Location</th><th>Category</th><th>Capacity</th></tr></thead>
+      <tbody>
+        {% for e in events %}
+        <tr>
+          <td><strong style="color:#fff;">{{ e.title }}</strong></td>
+          <td>{{ e.event_date }}</td>
+          <td>{{ e.location }}</td>
+          <td>{{ e.category }}</td>
+          <td>{{ e.capacity }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

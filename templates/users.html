@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}Users — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('users') }}{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="section-header">
+    <div><h2 style="font-size:26px;font-weight:800;color:#fff;">👥 User Management</h2><p>All registered users on the platform.</p></div>
+    <span style="background:rgba(110,95,255,.15);border:1px solid rgba(110,95,255,.3);color:var(--primary-light);padding:6px 16px;border-radius:999px;font-size:13px;font-weight:700;">{{ users|length }} users</span>
+  </div>
+  <div class="modern-panel">
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u.id }}</td>
+          <td><strong style="color:#fff;">{{ u.name }}</strong></td>
+          <td>{{ u.email }}</td>
+          <td><span class="status-badge {{ 'verified' if u.role == 'organizer' else 'pending' }}">{{ u.role|title }}</span></td>
+          <td>{{ u.created_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

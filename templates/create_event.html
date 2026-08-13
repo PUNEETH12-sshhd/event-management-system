@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}Create Event — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('create') }}{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="section-header">
+    <div><h2 style="font-size:26px;font-weight:800;color:#fff;">➕ Create New Event</h2>
+    <p>Fill in the details to publish a new event.</p></div>
+  </div>
+  <div style="max-width:720px;">
+    <div class="modern-panel">
+      <div id="alertBox" style="display:none;margin-bottom:16px;" class="scan-result-panel"></div>
+      <form id="createForm" enctype="multipart/form-data">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Event Title *</label>
+            <input type="text" name="title" placeholder="e.g. Tech Fest 2025" required>
+          </div>
+          <div class="form-group"><label>Date *</label><input type="date" name="date" required></div>
+          <div class="form-group"><label>Capacity *</label><input type="number" name="capacity" placeholder="100" min="1" required></div>
+          <div class="form-group"><label>Location</label><input type="text" name="location" placeholder="e.g. Main Auditorium"></div>
+          <div class="form-group"><label>Category</label>
+            <select name="category">
+              <option value="">Select category</option>
+              <option>Technical</option><option>Cultural</option><option>Sports</option>
+              <option>Workshop</option><option>Seminar</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Description *</label>
+            <textarea name="description" rows="4" placeholder="Describe your event…" required></textarea>
+          </div>
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Event Poster (optional)</label>
+            <label class="file-upload-label">
+              <input type="file" name="poster" accept="image/*" onchange="previewPoster(this)">
+              📁 Click to upload poster image
+            </label>
+            <img id="posterPreview" style="display:none;margin-top:12px;max-height:200px;border-radius:10px;border:1px solid var(--border);" alt="Preview">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="margin-top:8px;">🚀 Publish Event</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function previewPoster(input){
+  const img=document.getElementById('posterPreview');
+  if(input.files&&input.files[0]){
+    const reader=new FileReader();
+    reader.onload=e=>{img.src=e.target.result;img.style.display='block';};
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+document.getElementById('createForm').addEventListener('submit',async function(e){
+  e.preventDefault();
+  const btn=this.querySelector('button[type=submit]');
+  btn.disabled=true; btn.textContent='⏳ Creating…';
+  const ab=document.getElementById('alertBox');
+  try{
+    const res=await fetch('/create-event',{method:'POST',body:new FormData(this)});
+    const data=await res.json();
+    ab.style.display='block';
+    ab.className='scan-result-panel '+(data.success?'success':'error');
+    ab.textContent=(data.success?'✅ ':'❌ ')+data.message;
+    if(data.success){this.reset();document.getElementById('posterPreview').style.display='none';}
+  }catch(err){
+    ab.style.display='block';ab.className='scan-result-panel error';ab.textContent='❌ Network error.';
+  }
+  btn.disabled=false;btn.textContent='🚀 Publish Event';
+});
+</script>
+{% endblock %}

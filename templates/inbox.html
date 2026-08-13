@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}Inbox — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('inbox') }}{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="section-header">
+    <div><h2 style="font-size:26px;font-weight:800;color:#fff;">📬 Inbox</h2><p>Your received messages.</p></div>
+    <span style="background:rgba(110,95,255,.15);border:1px solid rgba(110,95,255,.3);color:var(--primary-light);padding:6px 16px;border-radius:999px;font-size:13px;font-weight:700;">{{ messages|length }} messages</span>
+  </div>
+  <div class="modern-panel">
+    {% if messages %}
+      {% for msg in messages %}
+      <div class="feedback-box">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;">
+          <div>
+            <div class="fb-event">From: {{ msg.sender_name or 'Unknown' }}</div>
+            <div style="font-size:14px;font-weight:700;color:#fff;">{{ msg.subject or '(no subject)' }}</div>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;">{{ msg.sent_at }}</div>
+        </div>
+        <div class="fb-comment">{{ msg.message or '' }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="empty-state"><span class="es-icon">📭</span><p>Your inbox is empty.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

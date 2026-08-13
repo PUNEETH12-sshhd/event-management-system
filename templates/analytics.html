@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}Analytics — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('analytics') }}{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="section-header">
+    <div><h2 style="font-size:26px;font-weight:800;color:#fff;">📊 Platform Analytics</h2>
+    <p>Event registrations and ratings overview.</p></div>
+  </div>
+
+  {% set chart = chart_data|tojson %}
+  {% set cd = chart_data_list %}
+
+  <div class="modern-stats" style="margin-bottom:24px;">
+    <div class="modern-card gradient-blue"><span class="card-icon">🗓️</span><h2>{{ events_count }}</h2><p>Total Events</p></div>
+    <div class="modern-card gradient-purple"><span class="card-icon">👥</span><h2>{{ total_users }}</h2><p>Total Users</p></div>
+    <div class="modern-card gradient-green"><span class="card-icon">✅</span><h2>{{ total_regs }}</h2><p>Total Registrations</p></div>
+    <div class="modern-card gradient-orange"><span class="card-icon">⭐</span><h2>{{ avg_platform_rating }}</h2><p>Avg Rating</p></div>
+  </div>
+
+  <div class="modern-panel">
+    <h2>📈 Registrations & Ratings by Event</h2>
+    <div style="position:relative;height:360px;"><canvas id="analyticsChart"></canvas></div>
+  </div>
+
+  <div class="modern-panel">
+    <h2>📋 Event Breakdown</h2>
+    <table class="data-table">
+      <thead><tr><th>Event</th><th>Registrations</th><th>Avg Rating</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for c in cd %}
+        <tr>
+          <td>{{ c.title }}</td>
+          <td><strong>{{ c.registrations }}</strong></td>
+          <td>{% if c.avgRating > 0 %}<span class="star-display">{{ "★" * (c.avgRating|int) }}</span> {{ c.avgRating }}{% else %}—{% endif %}</td>
+          <td><a href="/analytics-detail/{{ c.id }}" class="btn btn-secondary btn-sm">View →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const cd = {{ chart_data|safe }};
+new Chart(document.getElementById('analyticsChart'),{
+  type:'bar',
+  data:{
+    labels:cd.map(e=>e.title.length>16?e.title.slice(0,16)+'…':e.title),
+    datasets:[
+      {label:'Registrations',data:cd.map(e=>e.registrations),backgroundColor:'rgba(110,95,255,0.7)',borderColor:'#6e5fff',borderWidth:2,borderRadius:6,yAxisID:'y'},
+      {label:'Avg Rating',data:cd.map(e=>e.avgRating),type:'line',borderColor:'#14d9c5',backgroundColor:'rgba(20,217,197,0.1)',borderWidth:2,pointBackgroundColor:'#14d9c5',tension:0.4,yAxisID:'y2',fill:true}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#8e93c4'}}},
+    scales:{
+      x:{ticks:{color:'#545880'},grid:{color:'rgba(255,255,255,0.04)'}},
+      y:{ticks:{color:'#545880'},grid:{color:'rgba(255,255,255,0.04)'},title:{display:true,text:'Registrations',color:'#545880'}},
+      y2:{position:'right',min:0,max:5,ticks:{color:'#545880'},grid:{display:false},title:{display:true,text:'Rating',color:'#545880'}}
+    },
+    onClick:(evt,els)=>{if(els.length)window.location.href='/analytics-detail/'+cd[els[0].index].id;}
+  }
+});
+</script>
+{% endblock %}

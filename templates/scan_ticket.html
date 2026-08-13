@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}Ticket Scanner — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('scan') }}{% endblock %}
+
+{% block content %}
+<div class="scanner-container">
+  <div class="section-header" style="margin-bottom:24px;">
+    <div>
+      <h2 style="font-size:26px;font-weight:800;color:#fff;">🎫 Ticket Scanner</h2>
+      <p>Scan QR codes from attendee tickets to verify and check in.</p>
+    </div>
+    <span style="color:var(--text-muted);font-size:13px;">Logged in as <strong style="color:var(--primary-light);">{{ session.name }}</strong></span>
+  </div>
+
+  <!-- Mini stats -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px;">
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;text-align:center;">
+      <h3 id="statTotal" style="font-size:28px;font-weight:800;color:#fff;margin-bottom:4px;">{{ scan_history|length }}</h3>
+      <p style="font-size:12px;color:var(--text-muted);">Scans Today</p>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;text-align:center;">
+      <h3 id="statVerified" style="font-size:28px;font-weight:800;color:var(--success);margin-bottom:4px;">{{ total_verified }}</h3>
+      <p style="font-size:12px;color:var(--text-muted);">Verified</p>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;text-align:center;">
+      <h3 id="statSession" style="font-size:28px;font-weight:800;color:var(--primary-light);margin-bottom:4px;">0</h3>
+      <p style="font-size:12px;color:var(--text-muted);">This Session</p>
+    </div>
+  </div>
+
+  <div class="scanner-grid">
+    <!-- LEFT: Scanner -->
+    <div>
+      <div class="scanner-box">
+        <h3>📷 Scan Ticket</h3>
+
+        <!-- Tabs -->
+        <div class="tab-buttons">
+          <button class="tab-btn active" onclick="switchTab('camera',this)">📷 Camera</button>
+          <button class="tab-btn" onclick="switchTab('upload',this)">🖼️ Upload QR</button>
+          <button class="tab-btn" onclick="switchTab('manual',this)">⌨️ Manual</button>
+        </div>
+
+        <!-- Camera Tab -->
+        <div class="tab-pane active" id="tab-camera">
+          <div class="camera-wrapper">
+            <div id="reader" style="width:100%;"></div>
+            <div class="camera-overlay"><div class="scan-frame"></div></div>
+          </div>
+          <p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:10px;">Position the QR code inside the frame</p>
+        </div>
+
+        <!-- Upload Tab -->
+        <div class="tab-pane" id="tab-upload">
+          <label class="file-upload-label">
+            <input type="file" id="qrFile" accept="image/*">
+            📁 Click to upload QR image
+          </label>
+          <p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">Supports PNG, JPG, JPEG</p>
+          <!-- Hidden reader for file scanning -->
+          <div id="fileReader" style="display:none;"></div>
+        </div>
+
+        <!-- Manual Tab -->
+        <div class="tab-pane" id="tab-manual">
+          <div style="margin-top:8px;">
+            <label style="font-size:13px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:8px;">Enter Ticket ID Manually</label>
+            <div class="manual-scan-row">
+              <input type="text" id="manualInput" placeholder="e.g. TICKET-ABCD1234" onkeypress="if(event.key==='Enter')scanManual()">
+              <button class="btn btn-primary" onclick="scanManual()">Verify</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scan Result -->
+        <div id="scanResult"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: History -->
+    <div>
+      <div class="scanner-box">
+        <h3>📜 Scan History
+          <span style="background:rgba(110,95,255,.15);border:1px solid rgba(110,95,255,.3);color:var(--primary-light);padding:3px 10px;border-radius:var(--radius-pill);font-size:12px;font-weight:700;" id="historyCount">{{ scan_history|length }}</span>
+        </h3>
+        {% if not scan_history %}
+        <div class="empty-state" id="emptyHistory"><span class="es-icon">📭</span><p>No scans recorded yet.</p></div>
+        {% endif %}
+        <div class="history-list" id="historyList">
+          {% for item in scan_history %}
+          <div class="history-item">
+            <div>
+              <div class="hi-id">{{ item.ticket_code or 'N/A' }}</div>
+              <div class="hi-meta">{{ item.event_title or 'Unknown' }} · {{ item.attendee_name or '' }}</div>
+              <div class="hi-meta">{{ item.scanned_at }}</div>
+            </div>
+            <span class="status-badge {{ 'verified' if item.status == 'Verified' else 'invalid' }}">
+              {{ '✓' if item.status == 'Verified' else '✕' }} {{ item.status }}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+/* ══════════════════════════════════════════════════
+   TICKET SCANNER — Fixed implementation
+   Key fixes:
+   1. Camera uses environment-facing mode (mobile)
+   2. Proper stop/start cycle prevents duplicate scans
+   3. Upload uses Html5Qrcode.scanFile (not instance method)
+   4. API endpoint corrected to /process-scan
+   5. JSON parse errors show raw server output for debug
+══════════════════════════════════════════════════ */
+
+let html5QrCode = null;
+let cameraStarted = false;
+let sessionCount = 0;
+const resultBox = document.getElementById('scanResult');
+
+// ── Tab Switch ──────────────────────────────────
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'camera') startCamera();
+  else stopCamera();
+}
+
+// ── Camera ──────────────────────────────────────
+function startCamera() {
+  if (cameraStarted) return;
+  if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+
+  Html5Qrcode.getCameras()
+    .then(devices => {
+      if (!devices || !devices.length) {
+        showCamError('No camera found on this device.'); return;
+      }
+      const cam = devices.find(d => /back|rear|environment/i.test(d.label)) || devices[devices.length - 1];
+      return html5QrCode.start(
+        cam.id,
+        { fps: 15, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 },
+        decodedText => {
+          stopCamera();
+          processTicket(decodedText.trim());
+        },
+        () => {}  // per-frame errors ignored
+      );
+    })
+    .then(() => { cameraStarted = true; })
+    .catch(err => showCamError('Camera error: ' + (err.message || err)));
+}
+
+function stopCamera() {
+  if (html5QrCode && cameraStarted) {
+    html5QrCode.stop()
+      .then(() => { cameraStarted = false; })
+      .catch(() => { cameraStarted = false; });
+  }
+}
+
+function showCamError(msg) {
+  const r = document.getElementById('reader');
+  if (r) r.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:200px;color:var(--text-muted);font-size:13px;text-align:center;gap:12px;padding:20px;">
+    <span style="font-size:36px;">📷</span><p>${msg}</p>
+    <button class="btn btn-secondary btn-sm" onclick="html5QrCode=null;cameraStarted=false;startCamera()">Retry</button>
+  </div>`;
+}
+
+// ── File Upload ─────────────────────────────────
+document.getElementById('qrFile').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  showResult('loading', '⏳ Reading QR code from image…');
+
+  // Use a separate hidden element for file scanning
+  const scanner = new Html5Qrcode("fileReader");
+  scanner.scanFile(file, true)
+    .then(text => {
+      processTicket(text.trim());
+    })
+    .catch(() => {
+      showResult('error', '❌ Could not read QR code from this image.<br><small>Make sure it\'s a clear, high-contrast QR image.</small>');
+    });
+  this.value = ''; // reset so same file can be re-scanned
+});
+
+// ── Manual Input ────────────────────────────────
+function scanManual() {
+  const val = document.getElementById('manualInput').value.trim();
+  if (!val) { showResult('error', '⚠️ Please enter a Ticket ID.'); return; }
+  processTicket(val);
+  document.getElementById('manualInput').value = '';
+}
+
+// ── Process Ticket ──────────────────────────────
+function processTicket(ticketCode) {
+  if (!ticketCode) { showResult('error', '❌ Empty ticket code.'); return; }
+  showResult('loading', '⏳ Verifying ticket <strong>' + escapeHtml(ticketCode) + '</strong>…');
+
+  fetch('/process-scan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({ ticketId: ticketCode })
+  })
+  .then(async res => {
+    const raw = await res.text();
+    const cleaned = raw.replace(/^\s+|\uFEFF/g, '').trim();
+    let data;
+    try {
+      data = JSON.parse(cleaned);
+    } catch (parseErr) {
+      const preview = cleaned.substring(0, 400).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      showResult('error',
+        '<span style="font-size:32px;display:block;margin-bottom:8px;">⚠️</span>' +
+        '<strong>Server Error (HTTP ' + res.status + ')</strong><br>' +
+        '<small style="font-family:monospace;font-size:11px;color:#ffb3b3;word-break:break-all;">' + preview + '</small>'
+      );
+      scheduleResume();
+      return;
+    }
+    handleResult(data, ticketCode);
+  })
+  .catch(err => {
+    showResult('error', '❌ <strong>Network error</strong><br><small>' + err.message + '</small>');
+    scheduleResume();
+  });
+}
+
+function handleResult(data, ticketCode) {
+  if (data.status === 'success') {
+    sessionCount++;
+    document.getElementById('statSession').textContent = sessionCount;
+    playBeep('success');
+
+    const details = buildDetails(data);
+    showResult('success',
+      '<span style="font-size:36px;display:block;margin-bottom:8px;">✅</span>' +
+      '<strong>Ticket Verified!</strong>' + details
+    );
+    addHistoryRow({
+      ticket_code: data.ticketId || ticketCode,
+      event_title: data.eventTitle || '—',
+      attendee_name: data.userName || data.userEmail || '',
+      scanned_at: new Date().toLocaleString(),
+      status: 'Verified'
+    });
+
+  } else if (data.message === 'Already Used') {
+    playBeep('warning');
+    const details = buildDetails(data);
+    showResult('warning',
+      '<span style="font-size:36px;display:block;margin-bottom:8px;">⚠️</span>' +
+      '<strong>Already Checked In</strong><br>This ticket was already scanned.' + details
+    );
+  } else {
+    playBeep('error');
+    showResult('error',
+      '<span style="font-size:36px;display:block;margin-bottom:8px;">❌</span>' +
+      '<strong>Invalid Ticket</strong><br>' + escapeHtml(data.message || 'Ticket not found in system.')
+    );
+  }
+  scheduleResume();
+}
+
+function buildDetails(data) {
+  const rows = [];
+  if (data.ticketId)   rows.push(['Ticket ID', data.ticketId]);
+  if (data.eventTitle) rows.push(['Event',     data.eventTitle]);
+  if (data.userName)   rows.push(['Attendee',  data.userName]);
+  if (data.userEmail)  rows.push(['Email',     data.userEmail]);
+  if (data.scannedAt)  rows.push(['Scanned at',data.scannedAt]);
+  if (!rows.length) return '';
+  return '<div class="result-detail">' +
+    rows.map(([k,v]) => `<div class="detail-row"><span>${k}</span><span>${escapeHtml(String(v))}</span></div>`).join('') +
+    '</div>';
+}
+
+// ── Show Result ─────────────────────────────────
+function showResult(type, html) {
+  resultBox.style.display = 'block';
+  resultBox.className = 'scan-result-panel ' + (type === 'loading' ? '' : type);
+  resultBox.innerHTML = html;
+}
+
+// ── Resume camera after delay ───────────────────
+function scheduleResume() {
+  setTimeout(() => {
+    if (document.getElementById('tab-camera').classList.contains('active') && !cameraStarted) {
+      startCamera();
+    }
+  }, 3500);
+}
+
+// ── History Row ─────────────────────────────────
+function addHistoryRow(item) {
+  const empty = document.getElementById('emptyHistory');
+  if (empty) empty.style.display = 'none';
+
+  const list = document.getElementById('historyList');
+  const el = document.createElement('div');
+  el.className = 'history-item';
+  el.style.animation = 'fadeIn .3s ease';
+  el.innerHTML = `
+    <div>
+      <div class="hi-id">${escapeHtml(item.ticket_code)}</div>
+      <div class="hi-meta">${escapeHtml(item.event_title)} · ${escapeHtml(item.attendee_name)}</div>
+      <div class="hi-meta">${item.scanned_at}</div>
+    </div>
+    <span class="status-badge ${item.status === 'Verified' ? 'verified' : 'invalid'}">
+      ${item.status === 'Verified' ? '✓' : '✕'} ${item.status}
+    </span>`;
+  list.insertBefore(el, list.firstChild);
+
+  const cnt = document.getElementById('historyCount');
+  if (cnt) cnt.textContent = parseInt(cnt.textContent || 0) + 1;
+}
+
+// ── Audio Feedback ──────────────────────────────
+function playBeep(type) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = type === 'success' ? 880 : type === 'warning' ? 440 : 220;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(0.35, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.3);
+  } catch(e) {}
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Auto-start camera on load
+window.addEventListener('DOMContentLoaded', startCamera);
+window.addEventListener('beforeunload', stopCamera);
+</script>
+{% endblock %}

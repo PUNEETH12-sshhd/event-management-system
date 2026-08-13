@@ -1,0 +1,32 @@
+{% macro topbar(active='') %}
+<div class="topbar">
+  <a href="/dashboard" class="logo" style="text-decoration:none;">Campus<span>Connect</span></a>
+  <div class="topbar-actions">
+    {% if session.get('role') == 'organizer' %}
+      <a href="/events"        class="nav-link highlight-link {% if active=='events' %}active-link{% endif %}">Events</a>
+      <a href="/my-events"     class="nav-link highlight-link {% if active=='my_events' %}active-link{% endif %}">My Events</a>
+      <a href="/create-event"  class="nav-link highlight-link {% if active=='create' %}active-link{% endif %}">+ Create</a>
+      <a href="/messages"      class="nav-link highlight-link {% if active=='messages' %}active-link{% endif %}">Messages</a>
+      <a href="/scan-ticket"   class="nav-link highlight-link {% if active=='scan' %}active-link{% endif %}">🎫 Scanner</a>
+      <a href="/analytics"     class="nav-link highlight-link {% if active=='analytics' %}active-link{% endif %}">Analytics</a>
+      <a href="/users"         class="nav-link highlight-link {% if active=='users' %}active-link{% endif %}">Users</a>
+    {% else %}
+      <a href="/events"        class="nav-link highlight-link {% if active=='events' %}active-link{% endif %}">Events</a>
+      <a href="/my-events"     class="nav-link highlight-link {% if active=='my_events' %}active-link{% endif %}">My Events</a>
+      <a href="/tickets"       class="nav-link highlight-link {% if active=='tickets' %}active-link{% endif %}">🎫 My Tickets</a>
+      <a href="/inbox"         class="nav-link highlight-link {% if active=='inbox' %}active-link{% endif %}">Inbox</a>
+      <a href="/give-feedback" class="nav-link highlight-link {% if active=='feedback' %}active-link{% endif %}">Feedback</a>
+    {% endif %}
+  </div>
+  <div class="topbar-right">
+    {% if session.get('role') == 'organizer' %}
+    <button class="icon-btn" onclick="window.location.href='/notifications'" title="Notifications" style="cursor:pointer;">
+      🔔{% if notif_count is defined and notif_count > 0 %}<span class="badge">{{ notif_count }}</span>{% endif %}
+    </button>
+    {% endif %}
+    <button onclick="toggleTheme()" class="icon-btn" id="themeBtn" title="Toggle theme">🌙</button>
+    <a href="/dashboard" class="btn btn-secondary btn-sm">Dashboard</a>
+    <a href="/logout" class="logout-btn">Logout</a>
+  </div>
+</div>
+{% endmacro %}

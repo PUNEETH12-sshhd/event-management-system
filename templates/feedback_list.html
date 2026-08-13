@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}Feedback List — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('') }}{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="section-header"><div><h2 style="font-size:26px;font-weight:800;color:#fff;">⭐ All Feedback</h2></div><a href="/dashboard" class="btn btn-secondary btn-sm">← Back</a></div>
+  <div class="modern-panel">
+    <table class="data-table">
+      <thead><tr><th>User</th><th>Event</th><th>Rating</th><th>Subject</th><th>Comment</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        {% set full = r.rating|int %}
+        <tr>
+          <td><strong style="color:#fff;">{{ r.user_name }}</strong></td>
+          <td>{{ r.event_title }}</td>
+          <td><span class="star-display">{{ "★"*full }}</span> {{ r.rating }}</td>
+          <td>{{ r.subject }}</td>
+          <td style="color:var(--text-secondary);max-width:200px;">{{ r.comment }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

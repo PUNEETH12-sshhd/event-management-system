@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Login — CampusConnect{% endblock %}
+{% block content %}
+<div class="auth-page" style="position:relative;z-index:1;">
+  <div class="auth-card animate-in">
+    <div class="auth-logo">Campus<span>Connect</span></div>
+    <p class="auth-tagline">Sign in to your account to continue</p>
+    {% if error %}
+    <div class="error-msg">⚠️ {{ error }}</div>
+    {% endif %}
+    <form method="POST" autocomplete="on">
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" name="email" placeholder="you@example.com" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div style="position:relative;">
+          <input type="password" name="password" id="pwInput" placeholder="Enter your password" required style="padding-right:44px;">
+          <button type="button" onclick="togglePw()" id="pwToggle" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:var(--text-muted);">👁️</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:8px;">Sign In →</button>
+    </form>
+    <div style="text-align:center;color:var(--text-muted);margin:18px 0;font-size:12px;">— or —</div>
+    <div class="auth-footer">Don't have an account? <a href="/register">Create one free</a></div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function togglePw(){
+  const i=document.getElementById('pwInput'),b=document.getElementById('pwToggle');
+  i.type=i.type==='password'?'text':'password';
+  b.textContent=i.type==='text'?'🙈':'👁️';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar with context %}
+{% block title %}Feedback — CampusConnect{% endblock %}
+{% block topbar %}{{ topbar('feedback') }}{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="section-header">
+    <div><h2 style="font-size:26px;font-weight:800;color:#fff;">⭐ Give Feedback</h2>
+    <p>Rate and review events you attended.</p></div>
+  </div>
+  <div class="panels-grid">
+    <div class="modern-panel">
+      <h3>📝 Submit Feedback</h3>
+      {% if message %}
+      {% set msg_type = message[0] %}
+      {% set msg_text = message[1] %}
+      <div class="scan-result-panel {{ msg_type }}" style="display:block;margin-bottom:16px;">
+        {{ '✅' if msg_type == 'success' else '❌' }} {{ msg_text }}
+      </div>
+      {% endif %}
+      <form method="POST">
+        <div class="form-group"><label>Event *</label>
+          <select name="event_id" required>
+            <option value="">Select an event…</option>
+            {% for ev in events %}<option value="{{ ev.id }}">{{ ev.title }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label>Rating *</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            {% for i in range(1,6) %}
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px;color:var(--text-secondary);">
+              <input type="radio" name="rating" value="{{ i }}" required style="width:auto;"> {{ "★"*i }} ({{ i }})
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-group"><label>Subject *</label><input type="text" name="subject" placeholder="Summary of your experience" required></div>
+        <div class="form-group"><label>Comment</label><textarea name="comment" rows="4" placeholder="Tell us more…"></textarea></div>
+        <button type="submit" class="btn btn-primary">📤 Submit Feedback</button>
+      </form>
+    </div>
+    <div class="modern-panel">
+      <h3>📋 My Feedback History</h3>
+      {% if my_feedbacks %}
+        {% for fb in my_feedbacks %}
+        {% set full = fb.rating|int %}
+        <div class="feedback-box">
+          <div class="fb-event">{{ fb.title }}</div>
+          <div class="star-display">{{ "★"*full }}{{ "☆"*(5-full) }} {{ "%.1f"|format(fb.rating|float) }}</div>
+          <div style="font-size:13.5px;font-weight:600;color:#fff;margin-bottom:4px;">{{ fb.subject }}</div>
+          <div class="fb-comment">{{ fb.comment or '' }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div class="empty-state"><span class="es-icon">💬</span><p>No feedback submitted yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
